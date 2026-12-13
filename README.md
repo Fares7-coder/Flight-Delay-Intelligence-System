@@ -21,7 +21,7 @@ Built on US domestic flight data. This is the project I use to practise the full
 ├── model_trainer.py    # preprocessing pipeline, training, metrics, feature importance
 ├── visualizer.py       # charts and dashboards
 ├── requirements.txt
-└── flight_data_2024_sample.csv
+└── flight_data_2024_sample (2).csv
 ```
 
 ## Run it
@@ -41,7 +41,7 @@ The model reports **MAE**, **RMSE** and **R²** on the test split. Run `model_tr
 
 ## What I'd improve next
 
-- [ ] Move the dataset out of the repo and download it via a `data/README` link or `kagglehub`
+- [ ] Rename `flight_data_2024_sample (2).csv` to `flight_data_2024_sample.csv`, then move the dataset out of the repo and download it via a `data/README` link or `kagglehub`
 - [ ] Compare XGBoost and LightGBM against the Random Forest baseline
 - [ ] Add a proper train/test time split (by date) instead of a random split, to avoid leakage
 - [ ] Wrap preprocessing in `ColumnTransformer` saved alongside the model with `joblib`
