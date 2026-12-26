@@ -1,5 +1,5 @@
 # model_trainer.py
-"""نموذج التنبؤ بمدة تأخير الرحلات (Random Forest Regression)."""
+"""Flight delay duration prediction model (Random Forest Regression)."""
 
 from pathlib import Path
 
@@ -18,7 +18,7 @@ NUMERICAL_FEATURES = ["distance", "dep_hour", "day_of_week", "month"]
 
 
 class FlightDelayModel:
-    """نموذج التنبؤ بتأخير الرحلات."""
+    """Flight delay prediction model."""
 
     def __init__(self):
         self.model = None
@@ -27,7 +27,7 @@ class FlightDelayModel:
         self.feature_importance = None
 
     def create_preprocessor(self):
-        """إنشاء معالج البيانات (قياس الأرقام + ترميز الفئات)."""
+        """Build the preprocessor (scale numerics + one-hot encode categoricals)."""
         self.preprocessor = ColumnTransformer(
             [
                 ("num", StandardScaler(), NUMERICAL_FEATURES),
@@ -41,7 +41,7 @@ class FlightDelayModel:
         return self.preprocessor
 
     def train(self, X, y):
-        """تدريب النموذج على 80% وتقييمه على 20% محجوزة."""
+        """Train on 80% and evaluate on a held-out 20%."""
         if self.preprocessor is None:
             self.create_preprocessor()
 
@@ -87,9 +87,9 @@ class FlightDelayModel:
         return self.feature_importance
 
     def predict(self, features):
-        """التنبؤ من قاموس واحد أو DataFrame. يرجع قيمة رقمية واحدة لكل صف."""
+        """Predict from a single dict or a DataFrame (one float per row)."""
         if self.model is None:
-            raise RuntimeError("النموذج لم يُدرَّب بعد — استدعِ train() أولاً")
+            raise RuntimeError("Model not trained yet — call train() first")
         if isinstance(features, dict):
             features = pd.DataFrame([features])
         predictions = self.model.predict(features)

@@ -1,6 +1,6 @@
 # ✈️ Flight Delay Intelligence System
 
-نظام تحليل وتنبؤ بتأخير الرحلات الجوية: لوحة Streamlit تفاعلية (بالعربية) + نموذج Random Forest يتنبأ بمدة تأخير الوصول بالدقائق، مع تفسير لأهم الميزات المؤثرة في التنبؤ.
+A flight-delay analysis and prediction system: an interactive Streamlit dashboard plus a Random Forest model that predicts arrival delay duration in minutes, with an explanation of the features driving each prediction.
 
 Built on US domestic flight data (BTS-style records, ~9,650 flights after cleaning).
 
@@ -62,7 +62,7 @@ This is a regression task (target = delay length in minutes), so MAE/RMSE/R² ar
 ## Fixes in the latest revision
 
 - **Reports dashboard crashed** (`ValueError: Trace type 'pie' is not compatible with subplot type 'xy'`) — the pie cell now uses a `domain` subplot spec.
-- **Weekday labels were off by one** everywhere: pandas uses Monday=0, but the UI treated 0 as Sunday (charts *and* prediction input). Day names now live in one place (`DAY_NAMES_AR` in `data_processor.py`) and all charts/prediction reuse it.
+- **Weekday labels were off by one** everywhere: pandas uses Monday=0, but the UI treated 0 as Sunday (charts *and* prediction input). Day names now live in one place (`DAY_NAMES` in `data_processor.py`) and all charts/prediction reuse it.
 - **Windows console crash**: emoji `print()` calls in the data loader raised `UnicodeEncodeError` on cp1252/cp1256 consoles and aborted loading. Library code no longer prints; missing file/columns now raise clear errors shown in the UI.
 - **Fragile paths**: the CSV was referenced by a hard-coded name with spaces/parentheses relative to the CWD. It now lives at `data/flight_data_2024_sample.csv` and is resolved relative to `app.py`.
 - **Deprecated Streamlit API**: `use_container_width=True` replaced with `width="stretch"`; selectbox options are sorted; the external sidebar image (network dependency) was removed; the model now trains via an explicitly cached resource instead of a captured global.

@@ -1,4 +1,4 @@
-# app.py — نقطة دخول Streamlit (تشغيل: streamlit run app.py)
+# app.py — Streamlit entry point (run: streamlit run app.py)
 
 from pathlib import Path
 
@@ -8,7 +8,7 @@ import warnings
 
 warnings.filterwarnings("ignore")
 
-from data_processor import DAY_NAMES_AR, FEATURE_COLUMNS, FlightDataProcessor
+from data_processor import DAY_NAMES, FEATURE_COLUMNS, FlightDataProcessor
 from model_trainer import FlightDelayModel
 from visualizer import FlightVisualizer
 
@@ -17,15 +17,15 @@ DATA_PATH = PROJECT_ROOT / "data" / "flight_data_2024_sample.csv"
 LEGACY_DATA_PATH = PROJECT_ROOT / "flight_data_2024_sample (2).csv"
 
 st.set_page_config(
-    page_title="✈️ نظام تحليل تأخير الرحلات",
+    page_title="✈️ Flight Delay Analysis System",
     page_icon="✈️",
     layout="wide",
 )
 
 
-@st.cache_data(show_spinner="جاري تحميل البيانات...")
+@st.cache_data(show_spinner="Loading data...")
 def load_data():
-    """تحميل وتنظيف البيانات مرة واحدة (نرجع الإطار والإحصائيات فقط)."""
+    """Load and clean the data once (return the frame + stats only)."""
     path = DATA_PATH if DATA_PATH.exists() else LEGACY_DATA_PATH
     processor = FlightDataProcessor(path)
     processor.load_data()
@@ -33,9 +33,9 @@ def load_data():
     return df, processor.get_stats(), processor.get_summary()
 
 
-@st.cache_resource(show_spinner="جاري تدريب النموذج...")
+@st.cache_resource(show_spinner="Training the model...")
 def train_model():
-    """تدريب النموذج مرة واحدة لكل تشغيل للخادم."""
+    """Train the model once per server run."""
     df, _, _ = load_data()
     X, y = df[FEATURE_COLUMNS], df["arr_delay"]
     model = FlightDelayModel()
@@ -45,25 +45,25 @@ def train_model():
 
 try:
     df, stats, summary = load_data()
-except Exception as exc:  # noqa: BLE001 — نعرض الخطأ للمستخدم بدل انهيار الصفحة
-    st.error(f"حدث خطأ في تحميل البيانات: {exc}")
+except Exception as exc:  # noqa: BLE001 — show the error instead of crashing the page
+    st.error(f"Error loading data: {exc}")
     st.stop()
 
 if df is None or df.empty:
-    st.error("البيانات فارغة بعد التنظيف — لا يمكن عرض النظام.")
+    st.error("Data is empty after cleaning — cannot display the system.")
     st.stop()
 
 # =============================================
-# القائمة الجانبية
+# Sidebar
 # =============================================
 with st.sidebar:
-    st.markdown("### ✈️ نظام تحليل الرحلات")
+    st.markdown("### ✈️ Flight Analysis System")
 
     from streamlit_option_menu import option_menu
 
     selected = option_menu(
-        menu_title="القائمة الرئيسية",
-        options=["🏠 لوحة التحكم", "📊 تحليل البيانات", "🔮 التنبؤ", "📈 تقارير", "ℹ️ عن النظام"],
+        menu_title="Main Menu",
+        options=["🏠 Dashboard", "📊 Data Analysis", "🔮 Prediction", "📈 Reports", "ℹ️ About"],
         icons=["house", "bar-chart", "robot", "file-earmark-text", "info-circle"],
         default_index=0,
         styles={
@@ -75,64 +75,64 @@ with st.sidebar:
     )
 
     st.markdown("---")
-    st.markdown("### 📈 إحصائيات سريعة")
+    st.markdown("### 📈 Quick Stats")
     col1, col2 = st.columns(2)
-    col1.metric("✈️ الرحلات", f"{stats['total_flights']:,}")
-    col2.metric("⏱️ متوسط التأخير", f"{stats['avg_delay']:.1f} د")
-    st.metric("✅ في الوقت", f"{stats['on_time_pct']:.1f}%")
+    col1.metric("✈️ Flights", f"{stats['total_flights']:,}")
+    col2.metric("⏱️ Avg delay", f"{stats['avg_delay']:.1f} min")
+    st.metric("✅ On time", f"{stats['on_time_pct']:.1f}%")
 
 # =============================================
-# الصفحة 1: لوحة التحكم
+# Page 1: Dashboard
 # =============================================
-if selected == "🏠 لوحة التحكم":
-    st.markdown("# ✈️ نظام تحليل وتنبؤ تأخير الرحلات الجوية")
-    st.markdown("تحليل ذكي للبيانات مع تنبؤات دقيقة لتأخير الرحلات")
+if selected == "🏠 Dashboard":
+    st.markdown("# ✈️ Flight Delay Analysis & Prediction System")
+    st.markdown("Smart flight-data analysis with accurate delay predictions")
 
     col1, col2, col3, col4 = st.columns(4)
-    col1.metric("✈️ إجمالي الرحلات", f"{stats['total_flights']:,}")
-    col2.metric("⏱️ متوسط التأخير", f"{stats['avg_delay']:.1f} دقيقة")
-    col3.metric("✅ في الوقت المحدد", f"{stats['on_time_pct']:.1f}%")
-    col4.metric("🏢 شركات طيران", stats["carriers"])
+    col1.metric("✈️ Total flights", f"{stats['total_flights']:,}")
+    col2.metric("⏱️ Average delay", f"{stats['avg_delay']:.1f} minutes")
+    col3.metric("✅ On time", f"{stats['on_time_pct']:.1f}%")
+    col4.metric("🏢 Airlines", stats["carriers"])
 
     st.markdown("---")
 
     col1, col2 = st.columns(2)
     with col1:
-        st.subheader("📊 توزيع التأخير")
-        fig = px.histogram(df, x="arr_delay", nbins=50, title="توزيع أوقات التأخير")
+        st.subheader("📊 Delay distribution")
+        fig = px.histogram(df, x="arr_delay", nbins=50, title="Distribution of arrival delays")
         fig.update_layout(height=350, showlegend=False)
         st.plotly_chart(fig, width="stretch")
 
     with col2:
-        st.subheader("📅 التأخير حسب اليوم")
+        st.subheader("📅 Delay by weekday")
         day_delay = (
             df.groupby("day_of_week")["arr_delay"].mean().reindex(range(7))
         )
         fig = px.bar(
-            x=DAY_NAMES_AR,
+            x=DAY_NAMES,
             y=day_delay.values,
-            title="متوسط التأخير حسب اليوم",
+            title="Mean delay by weekday",
         )
         fig.update_layout(height=350, showlegend=False)
         st.plotly_chart(fig, width="stretch")
 
 # =============================================
-# الصفحة 2: تحليل البيانات
+# Page 2: Data Analysis
 # =============================================
-elif selected == "📊 تحليل البيانات":
-    st.markdown("## 📊 تحليل متقدم للبيانات")
+elif selected == "📊 Data Analysis":
+    st.markdown("## 📊 Advanced data analysis")
 
-    tab1, tab2, tab3 = st.tabs(["📈 توزيعات", "🔥 خريطة حرارية", "📉 اتجاهات"])
+    tab1, tab2, tab3 = st.tabs(["📈 Distributions", "🔥 Heatmap", "📉 Trends"])
 
     with tab1:
         col1, col2 = st.columns(2)
         with col1:
-            fig = px.pie(df, names="delay_category", title="فئات التأخير", hole=0.3)
+            fig = px.pie(df, names="delay_category", title="Delay categories", hole=0.3)
             st.plotly_chart(fig, width="stretch")
         with col2:
             season_delay = df.groupby("season")["arr_delay"].mean().reset_index()
             fig = px.bar(
-                season_delay, x="season", y="arr_delay", title="التأخير حسب الموسم"
+                season_delay, x="season", y="arr_delay", title="Delay by season"
             )
             st.plotly_chart(fig, width="stretch")
 
@@ -146,23 +146,23 @@ elif selected == "📊 تحليل البيانات":
         st.plotly_chart(visualizer.create_trend(), width="stretch")
 
 # =============================================
-# الصفحة 3: التنبؤ
+# Page 3: Prediction
 # =============================================
-elif selected == "🔮 التنبؤ":
-    st.markdown("## 🔮 التنبؤ بتأخير الرحلة")
-    st.markdown("أدخل تفاصيل الرحلة للحصول على توقع دقيق لوقت التأخير")
+elif selected == "🔮 Prediction":
+    st.markdown("## 🔮 Predict flight delay")
+    st.markdown("Enter the flight details to get an accurate delay estimate")
 
     try:
         model = train_model()
     except Exception as exc:  # noqa: BLE001
-        st.error(f"حدث خطأ أثناء تدريب النموذج: {exc}")
+        st.error(f"Error training the model: {exc}")
         st.stop()
 
     metrics = model.get_metrics()
     col1, col2, col3 = st.columns(3)
-    col1.metric("📊 دقة النموذج (R²)", f"{metrics['R2']:.3f}")
-    col2.metric("📉 متوسط الخطأ (MAE)", f"{metrics['MAE']:.1f} دقيقة")
-    col3.metric("📈 جذر الخطأ (RMSE)", f"{metrics['RMSE']:.1f} دقيقة")
+    col1.metric("📊 Model fit (R²)", f"{metrics['R2']:.3f}")
+    col2.metric("📉 Mean error (MAE)", f"{metrics['MAE']:.1f} minutes")
+    col3.metric("📈 Root-mean-square error (RMSE)", f"{metrics['RMSE']:.1f} minutes")
 
     st.markdown("---")
 
@@ -172,27 +172,27 @@ elif selected == "🔮 التنبؤ":
 
     col1, col2, col3 = st.columns(3)
     with col1:
-        carrier = st.selectbox("✈️ شركة الطيران", carriers)
-        origin = st.selectbox("📍 مطار المغادرة", origins)
+        carrier = st.selectbox("✈️ Airline", carriers)
+        origin = st.selectbox("📍 Departure airport", origins)
     with col2:
-        dest = st.selectbox("📍 مطار الوصول", dests)
+        dest = st.selectbox("📍 Arrival airport", dests)
         distance = st.number_input(
-            "📏 المسافة (أميال)", min_value=50, max_value=5000, value=1000
+            "📏 Distance (miles)", min_value=50, max_value=5000, value=1000
         )
     with col3:
-        dep_hour = st.slider("🕐 ساعة الإقلاع", 0, 23, 12)
-        # day_of_week بنظام pandas: الإثنين=0 ... الأحد=6 (نفس DAY_NAMES_AR)
+        dep_hour = st.slider("🕐 Departure hour", 0, 23, 12)
+        # day_of_week uses the pandas convention: Monday=0 ... Sunday=6 (DAY_NAMES)
         day_of_week = st.selectbox(
-            "📅 اليوم",
+            "📅 Weekday",
             list(range(7)),
-            format_func=lambda i: DAY_NAMES_AR[i],
+            format_func=lambda i: DAY_NAMES[i],
         )
-        month = st.slider("📆 الشهر", 1, 12, 6)
+        month = st.slider("📆 Month", 1, 12, 6)
 
     if origin == dest:
-        st.warning("مطار المغادرة والوصول متطابقان — اختر مطارين مختلفين لنتيجة واقعية.")
+        st.warning("Departure and arrival airports are identical — pick two different airports for a realistic result.")
 
-    if st.button("🔮 توقع التأخير", type="primary", width="stretch"):
+    if st.button("🔮 Predict delay", type="primary", width="stretch"):
         try:
             prediction = float(
                 model.predict(
@@ -208,26 +208,26 @@ elif selected == "🔮 التنبؤ":
                 )
             )
         except Exception as exc:  # noqa: BLE001
-            st.error(f"حدث خطأ أثناء التنبؤ: {exc}")
+            st.error(f"Error during prediction: {exc}")
             st.stop()
 
         st.markdown("---")
         col1, col2, col3 = st.columns([1, 2, 1])
         with col2:
             if prediction <= 15:
-                color, status = "#28a745", "✅ في الوقت المحدد"
+                color, status = "#28a745", "✅ On time"
             elif prediction <= 60:
-                color, status = "#ffc107", "⚠️ تأخير بسيط"
+                color, status = "#ffc107", "⚠️ Minor delay"
             else:
-                color, status = "#dc3545", "❌ تأخير كبير"
+                color, status = "#dc3545", "❌ Major delay"
 
             st.markdown(
                 f"""
                 <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
                             padding: 2rem; border-radius: 15px; text-align: center; color: white;">
-                    <div style="font-size: 1.2rem; opacity: 0.9;">وقت التأخير المتوقع</div>
+                    <div style="font-size: 1.2rem; opacity: 0.9;">Predicted delay</div>
                     <div style="font-size: 4rem; font-weight: bold;">{prediction:.0f}</div>
-                    <div style="font-size: 1.5rem;">دقيقة</div>
+                    <div style="font-size: 1.5rem;">minutes</div>
                     <div style="margin-top: 1rem; font-size: 1.2rem; background: {color};
                          padding: 0.5rem 1rem; border-radius: 10px; display: inline-block;">
                         {status}
@@ -238,19 +238,19 @@ elif selected == "🔮 التنبؤ":
             )
 
 # =============================================
-# الصفحة 4: تقارير
+# Page 4: Reports
 # =============================================
-elif selected == "📈 تقارير":
-    st.markdown("## 📈 تقارير متقدمة")
+elif selected == "📈 Reports":
+    st.markdown("## 📈 Advanced reports")
 
     visualizer = FlightVisualizer(df)
     st.plotly_chart(visualizer.create_dashboard(), width="stretch")
 
-    st.subheader("🔑 أهمية الميزات في التنبؤ")
+    st.subheader("🔑 Feature importance in delay prediction")
     try:
         model = train_model()
     except Exception as exc:  # noqa: BLE001
-        st.error(f"حدث خطأ أثناء تدريب النموذج: {exc}")
+        st.error(f"Error training the model: {exc}")
         st.stop()
 
     importance = model.get_feature_importance()
@@ -260,41 +260,41 @@ elif selected == "📈 تقارير":
             x="importance",
             y="feature",
             orientation="h",
-            title="أهم 15 ميزة في التنبؤ بالتأخير",
-            labels={"importance": "الأهمية", "feature": "الميزة"},
+            title="Top 15 features for delay prediction",
+            labels={"importance": "Importance", "feature": "Feature"},
             color="importance",
             color_continuous_scale="Blues",
         )
         fig.update_layout(height=500, showlegend=False)
         st.plotly_chart(fig, width="stretch")
     else:
-        st.info("أهمية الميزات غير متاحة حالياً.")
+        st.info("Feature importance is not available right now.")
 
 # =============================================
-# الصفحة 5: عن النظام
+# Page 5: About
 # =============================================
 else:
-    st.markdown("## ℹ️ عن النظام")
+    st.markdown("## ℹ️ About the system")
     st.markdown(
         """
-        ### ✈️ نظام تحليل وتنبؤ تأخير الرحلات الجوية
+        ### ✈️ Flight Delay Analysis & Prediction System
 
-        هذا النظام يستخدم تقنيات التعلم الآلي لتحليل بيانات الرحلات الجوية والتنبؤ بتأخير الوصول.
+        This system uses machine-learning techniques to analyze flight data and predict arrival delays.
 
-        #### 🛠️ التقنيات المستخدمة:
-        - **Python** : لغة البرمجة الرئيسية
-        - **Streamlit** : لبناء واجهة المستخدم
-        - **Pandas & NumPy** : لمعالجة البيانات
-        - **Scikit-learn** : لبناء نماذج التعلم الآلي
-        - **Plotly** : لإنشاء التصورات التفاعلية
+        #### 🛠️ Technologies used:
+        - **Python** : the main programming language
+        - **Streamlit** : user-interface framework
+        - **Pandas & NumPy** : data processing
+        - **Scikit-learn** : machine-learning models
+        - **Plotly** : interactive visualizations
 
-        #### 📊 النماذج المستخدمة:
-        - **Random Forest** : نموذج الغابة العشوائية للتنبؤ
+        #### 📊 Model used:
+        - **Random Forest** : random-forest regression for delay prediction
 
-        #### 📈 الميزات المتاحة:
-        - تحليل شامل للبيانات
-        - تصورات تفاعلية
-        - تنبؤ دقيق بتأخير الرحلات
-        - تقارير متقدمة
+        #### 📈 Features:
+        - Comprehensive data analysis
+        - Interactive visualizations
+        - Accurate delay prediction
+        - Advanced reports
         """
     )

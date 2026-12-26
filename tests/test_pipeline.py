@@ -1,6 +1,6 @@
-"""اختبارات سريعة لخط المعالجة كاملاً: تنظيف ← تدريب ← رسوم.
+"""Quick tests for the full pipeline: clean -> train -> charts.
 
-تشغيل:  pytest tests/ -v
+Run:  pytest tests/ -v
 """
 
 import sys
@@ -11,15 +11,15 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from data_processor import DAY_NAMES_AR, FlightDataProcessor  # noqa: E402
+from data_processor import DAY_NAMES, FlightDataProcessor  # noqa: E402
 from model_trainer import FlightDelayModel  # noqa: E402
 from visualizer import FlightVisualizer  # noqa: E402
 
 
 def _sample_csv(path):
-    """بيانات اصطناعية صغيرة عبر أسبوع كامل (2024-04-15 = إثنين)."""
+    """Small synthetic data spanning a full week (2024-04-15 = Monday)."""
     rows = []
-    for day in range(15, 22):  # إثنين 15 أبريل ... أحد 21 أبريل 2024
+    for day in range(15, 22):  # Monday 15 April ... Sunday 21 April 2024
         for hour in (6, 12, 18):
             for i in range(4):
                 rows.append(
@@ -54,7 +54,7 @@ def test_missing_file_raises_clear_error(tmp_path):
 def test_missing_columns_raise_clear_error(tmp_path):
     bad = tmp_path / "bad.csv"
     pd.DataFrame({"fl_date": ["2024-04-15"]}).to_csv(bad, index=False)
-    with pytest.raises(ValueError, match="ناقص أعمدة"):
+    with pytest.raises(ValueError, match="missing required columns"):
         FlightDataProcessor(bad).load_data()
 
 
@@ -67,9 +67,9 @@ def test_day_of_week_follows_pandas_convention(cleaned_df):
     _, df = cleaned_df
     monday = df[df["fl_date"] == "2024-04-15"]["day_of_week"].unique()
     sunday = df[df["fl_date"] == "2024-04-21"]["day_of_week"].unique()
-    assert list(monday) == [0]  # الإثنين = 0
-    assert list(sunday) == [6]  # الأحد = 6
-    assert DAY_NAMES_AR[0] == "الإثنين" and DAY_NAMES_AR[6] == "الأحد"
+    assert list(monday) == [0]  # Monday = 0
+    assert list(sunday) == [6]  # Sunday = 6
+    assert DAY_NAMES[0] == "Monday" and DAY_NAMES[6] == "Sunday"
 
 
 def test_features_target(cleaned_df):
@@ -91,7 +91,7 @@ def test_model_train_predict_metrics(cleaned_df):
     processor, _ = cleaned_df
     X, y = processor.get_features_target()
     model = FlightDelayModel()
-    model.train(X, y)  # بدون create_preprocessor يدوياً — يجب أن يعمل
+    model.train(X, y)  # without calling create_preprocessor() manually — must work
 
     metrics = model.get_metrics()
     assert set(metrics) == {"MAE", "RMSE", "R2"}
@@ -122,7 +122,7 @@ def test_predict_before_train_raises():
 def test_visualizer_all_figures(cleaned_df):
     _, df = cleaned_df
     visualizer = FlightVisualizer(df)
-    dashboard = visualizer.create_dashboard()  # كان ينهار بخطأ Pie/subplot
+    dashboard = visualizer.create_dashboard()  # used to crash on the Pie/subplot bug
     assert len(dashboard.data) == 9
     assert visualizer.create_heatmap() is not None
     assert visualizer.create_correlation() is not None
