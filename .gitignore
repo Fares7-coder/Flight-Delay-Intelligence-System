@@ -11,16 +11,18 @@ env/
 # Jupyter
 .ipynb_checkpoints/
 
-# Data and models
+# Models (تُولَّد محلياً بـ FlightDelayModel.save())
 *.pth
 *.pkl
 *.joblib
-data/
-*.csv
+models/
 
-# Gradio
-.gradio/
-flagged/
+# البيانات: نرفع نسخة العينة فقط داخل data/
+*.csv
+!data/flight_data_2024_sample.csv
+
+# Streamlit secrets
+.streamlit/secrets.toml
 
 # OS / editor
 .DS_Store
