@@ -1,0 +1,50 @@
+name: Keep Streamlit app awake
+
+# Streamlit Community Cloud hibernates apps after 12 hours without traffic.
+# This job runs every 6 hours and calls the same resume endpoint the
+# "Yes, get this app back up!" button uses, so the public app stays up.
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+jobs:
+  keep-warm:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wake the Streamlit app if it is sleeping
+        env:
+          APP_URL: https://flight-delay-intelligence-system.streamlit.app
+        run: |
+          set -euo pipefail
+          COOKIES="$(mktemp)"
+          trap 'rm -f "$COOKIES"' EXIT
+
+          # Step 1: any API call hands us a CSRF cookie + token header.
+          CSRF_TOKEN=$(
+            curl --silent --output /dev/null --dump-header - \
+              --cookie-jar "$COOKIES" \
+              "$APP_URL/api/v2/app/status" \
+              | tr -d '\r' \
+              | awk -F': ' 'tolower($1) == "x-csrf-token" { print $2 }'
+          )
+
+          # Step 2: the call behind the "Yes, get this app back up!" button.
+          # (--data '' sends Content-Length: 0, which the endpoint requires.)
+          MACHINE_ID="$(uuidgen | tr '[:upper:]' '[:lower:]')"
+          HTTP_CODE=$(
+            curl --silent --output /dev/null --write-out "%{http_code}" \
+              --request POST --data '' \
+              --cookie "$COOKIES" --cookie-jar "$COOKIES" \
+              --header "x-csrf-token: $CSRF_TOKEN" \
+              --header "x-streamlit-machine-id: $MACHINE_ID" \
+              --header "origin: $APP_URL" \
+              --header "referer: $APP_URL/" \
+              "$APP_URL/api/v2/app/resume"
+          )
+          echo "resume HTTP $HTTP_CODE"
+
+          # Step 3: report the resulting app status (5 = running).
+          curl --silent --cookie "$COOKIES" "$APP_URL/api/v2/app/status"
+          echo
