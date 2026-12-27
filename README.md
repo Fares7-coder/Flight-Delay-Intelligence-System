@@ -4,6 +4,8 @@ A flight-delay analysis and prediction system: an interactive Streamlit dashboar
 
 Built on US domestic flight data (BTS-style records, ~9,650 flights after cleaning).
 
+**Live app (public):** https://flight-delay-intelligence-system.streamlit.app — deployed on Streamlit Community Cloud from this repo's `main` branch (entry point `project.py`, which loads `app.py`; Python 3.13). Every push to `main` redeploys it automatically.
+
 ## What it does
 
 1. **Loads and cleans** raw flight records (`data_processor.py`) — drops cancelled/incomplete flights, trims the top/bottom 1% of delays, and engineers `dep_hour`, `day_of_week` (Mon=0…Sun=6), `month`, `season` and `delay_category`
